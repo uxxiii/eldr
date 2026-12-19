@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+@source not '../../legacy-vite';
+
+/* ------------------------------------------------------------------ */
+/* Design tokens — use these instead of raw hex values                 */
+/*   bg-ink, text-navy-900, border-navy-900/15, bg-ice, bg-mist …      */
+/* ------------------------------------------------------------------ */
+@theme {
+  /* 2027 blue design (matches the homepage artifact) */
+  --color-ink: #0a1b33;
+  --color-navy-950: #0a1b33;
+  --color-navy-900: #0a1b33;
+  --color-navy-800: #163257;
+  --color-navy-700: #0068cc;
+  --color-blue: #0068cc;
+  --color-blue-dark: #0053a3;
+  --color-blue-100: #dcebff;
+  --color-blue-50: #e3edf8;
+  --color-blue-25: #f3f7fc;
+  --color-mist: #f3f7fc;
+  --color-ice: #f3f7fc;
+
+  --shadow-editorial: 0 20px 40px rgba(10, 27, 51, 0.1);
+  --shadow-editorial-sm: 0 12px 28px rgba(10, 27, 51, 0.08);
+
+  --animate-twinkle: twinkle var(--dur, 4s) ease-in-out infinite var(--delay, 0s);
+  --animate-orbit: orbit 65s linear infinite;
+  --animate-shoot: shoot 7s ease-in-out 2.5s infinite;
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.25); }
+  }
+  @keyframes orbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes shoot {
+    0% { transform: translate(0, 0) rotate(-30deg); opacity: 0; }
+    10%, 70% { opacity: 1; }
+    100% { transform: translate(-340px, 190px) rotate(-30deg); opacity: 0; }
+  }
+}
+
+/* Fonts come from next/font CSS variables set on <html>. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: var(--color-ink);
+  }
+
+  body {
+    @apply font-sans antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display;
+    letter-spacing: -0.03em;
+  }
+
+  ::selection {
+    background: var(--color-navy-900);
+    color: white;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-navy-700);
+    outline-offset: 2px;
+  }
+}
+
+/* Ink surfaces with a soft brand-blue glow (2027 palette) */
+@utility bg-navy-circular {
+  background:
+    radial-gradient(circle at 75% 15%, rgba(0, 104, 204, 0.38) 0%, transparent 50%),
+    radial-gradient(circle at 20% 85%, rgba(22, 50, 87, 0.6) 0%, transparent 55%),
+    linear-gradient(180deg, #0a1b33 0%, #071427 100%);
+}
+
+@utility bg-navy-circular-mid {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0, 104, 204, 0.3) 0%, transparent 55%),
+    radial-gradient(circle at 50% 100%, rgba(22, 50, 87, 0.5) 0%, transparent 55%),
+    #0a1b33;
+}
+
+@utility bg-grid-editorial {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(11, 23, 57, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 23, 57, 0.055) 1px, transparent 1px);
+}
+
+@utility bg-grid-dark {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+/* Respect users who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

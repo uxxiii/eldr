@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --eldr-black: #05070d;
+    --eldr-navy-deep: #070e24;
+    --eldr-navy: #0b1739;
+    --eldr-navy-mid: #132352;
+    --eldr-white: #ffffff;
+    --eldr-ice: #f4f7fc;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #eceff5;
+    color: var(--eldr-black);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  .font-mono-tech {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Deep Cosmic & Architectural Circular Gradients */
+.bg-navy-circular {
+  background:
+    radial-gradient(circle at 75% 15%, rgba(34, 64, 148, 0.42) 0%, transparent 50%),
+    radial-gradient(circle at 20% 85%, rgba(19, 35, 82, 0.55) 0%, transparent 55%),
+    linear-gradient(180deg, #070e24 0%, #05070d 100%);
+}
+
+.bg-navy-circular-mid {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(34, 64, 148, 0.35) 0%, transparent 55%),
+    radial-gradient(circle at 50% 100%, rgba(19, 35, 82, 0.45) 0%, transparent 55%),
+    #05070d;
+}
+
+.bg-day-circular {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255, 255, 255, 1) 0%, rgba(232, 240, 255, 0.92) 38%, rgba(244, 247, 252, 1) 100%);
+}
+
+.bg-grid-editorial {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(11, 23, 57, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 23, 57, 0.055) 1px, transparent 1px);
+}
+
+.bg-grid-dark {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+/* Crisp Architectural Offset Shadow (from PDF Page 5) */
+.shadow-editorial {
+  box-shadow: 6px 6px 0px 0px #0b1739;
+}
+
+.shadow-editorial-sm {
+  box-shadow: 4px 4px 0px 0px #0b1739;
+}
+
+/* Animations */
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-10px) translateX(8px);
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shoot {
+  0% {
+    transform: translateX(0) translateY(0) rotate(-30deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-340px) translateY(190px) rotate(-30deg);
+    opacity: 0;
+  }
+}
+
+@keyframes preloaderBar {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes slideProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--dur, 4s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.animate-float-slow {
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 65s linear infinite;
+}
+
+.animate-shoot {
+  animation: shoot 7s ease-in-out infinite;
+  animation-delay: 2.5s;
+}
+
+.animate-preloader-bar {
+  transform-origin: left;
+  animation: preloaderBar 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slide-progress {
+  transform-origin: left;
+  animation: slideProgress 6.5s linear forwards;
+}
