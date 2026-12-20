@@ -1,11 +1,13 @@
 /**
- * Bulk-import motions from a CSV (same columns as Admin → Motion bank → Import CSV):
- *   motion (required), tournament, year, format, level, round, info_slide, topics, source_url
+ * Bulk-import motions from a CSV (supports both Admin CSV and 39k dataset columns):
+ *   motion (required), tournament / tournament_name, year, format / style,
+ *   level, round, info_slide / infoslide, topics, source_url / tab_url, country
  *
- *   npm run motions:import -- path/to/motions.csv
+ *   npm run motions:import -- "motions 39k data.csv"
  *
  * Re-running is safe: rows are keyed so the same motion updates instead of duplicating.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { classifyMotionType, guessFormat, guessLevel, guessYear, MOTION_FORMATS, tagTopics } from '../src/lib/motions.ts';
@@ -55,6 +57,26 @@ function parseCsv(input: string): string[][] {
   return rows.filter((r) => r.some((x) => x.trim()));
 }
 
+function normalizeFormat(raw: string, fallbackText: string): (typeof MOTION_FORMATS)[number] {
+  const s = raw.trim();
+  if (MOTION_FORMATS.includes(s as never)) return s as (typeof MOTION_FORMATS)[number];
+  const low = s.toLowerCase();
+  if (low === 'bp' || low.includes('british')) return 'BP';
+  if (low.includes('asian') || low.includes('austral') || low === 'ap') return 'AP';
+  if (low.includes('world schools') || low.includes('wsdc')) return 'WSDC';
+  if (low.includes('public forum') || low === 'pf') return 'PF';
+  if (low.includes('lincoln') || low === 'ld') return 'LD';
+  return guessFormat(fallbackText);
+}
+
+function normalizeLevel(raw: string, fallbackText: string): 'school' | 'university' | 'open' {
+  const low = raw.trim().toLowerCase();
+  if (low.startsWith('school')) return 'school';
+  if (low.startsWith('univ') || low.startsWith('unvers') || low === 'varsity') return 'university';
+  if (low === 'open' || low === 'mixed') return 'open';
+  return guessLevel(fallbackText);
+}
+
 const rows = parseCsv(readFileSync(file, 'utf8'));
 const header = rows.shift()!.map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
 const col = (n: string) => header.indexOf(n);
@@ -63,51 +85,126 @@ if (col('motion') < 0) {
   process.exit(1);
 }
 
-const tourIds = new Map<string, string>();
-const out: Record<string, unknown>[] = [];
-const seen = new Set<string>();
-for (const r of rows) {
-  const get = (n: string) => (col(n) >= 0 ? (r[col(n)] ?? '').trim() : '');
-  const text = get('motion');
-  if (!text) continue;
-  const tName = get('tournament') || 'Unknown tournament';
-  const year = Number.parseInt(get('year'), 10) || guessYear(tName);
-  const format = MOTION_FORMATS.includes(get('format') as never) ? get('format') : guessFormat(`${tName} ${get('source_url')}`);
-  const level = ['school', 'university', 'open'].includes(get('level')) ? get('level') : guessLevel(`${tName} ${get('source_url')}`);
-  const key = `${tName}|${year ?? ''}`;
-  if (!tourIds.has(key)) {
-    const { data, error } = await db
-      .from('motion_tournaments')
-      .upsert({ name: tName, year, format, level, tab_url: get('source_url') || null, source: 'csv' }, { onConflict: 'name,year' })
-      .select('id')
-      .single();
-    if (error) throw new Error(`${tName}: ${error.message}`);
-    tourIds.set(key, data.id);
+const getAny = (r: string[], ...names: string[]) => {
+  for (const n of names) {
+    const idx = col(n);
+    if (idx >= 0) {
+      const v = (r[idx] ?? '').trim();
+      if (v) return v;
+    }
   }
-  const info = get('info_slide') || null;
-  const extId = `csv:${tName.toLowerCase()}:${year ?? ''}:${text.toLowerCase().replace(/\W+/g, ' ').trim().slice(0, 180)}`;
+  return '';
+};
+
+type TourEntry = {
+  name: string;
+  year: number | null;
+  format: string;
+  level: string;
+  country: string | null;
+  tab_url: string | null;
+  source: 'csv';
+};
+
+const tours = new Map<string, TourEntry>();
+const parsedRows: Array<{
+  tKey: string;
+  text: string;
+  info: string | null;
+  round: string | null;
+  topics: string[];
+  motion_type: string;
+  year: number | null;
+  format: string;
+  level: string;
+  source_url: string | null;
+  external_id: string;
+}> = [];
+const seen = new Set<string>();
+
+for (const r of rows) {
+  const text = getAny(r, 'motion');
+  if (!text) continue;
+  const tName = getAny(r, 'tournament', 'tournament_name') || 'Unknown tournament';
+  const sourceUrl = getAny(r, 'source_url', 'tab_url') || null;
+  const yearRaw = getAny(r, 'year');
+  const year = (yearRaw ? Number.parseInt(yearRaw, 10) : null) || guessYear(tName, sourceUrl);
+  const format = normalizeFormat(getAny(r, 'format', 'style'), `${tName} ${sourceUrl ?? ''}`);
+  const level = normalizeLevel(getAny(r, 'level'), `${tName} ${sourceUrl ?? ''}`);
+  const country = getAny(r, 'country') || null;
+  const tKey = `${tName}|${year ?? ''}`;
+
+  if (!tours.has(tKey)) {
+    tours.set(tKey, {
+      name: tName,
+      year,
+      format,
+      level,
+      country,
+      tab_url: sourceUrl,
+      source: 'csv',
+    });
+  }
+
+  const info = getAny(r, 'info_slide', 'infoslide') || null;
+  const round = getAny(r, 'round') || null;
+  const hash = createHash('sha1').update(`${tName}|${year ?? ''}|${text}`).digest('hex').slice(0, 14);
+  const extId = `csv:${hash}`;
   if (seen.has(extId)) continue;
   seen.add(extId);
-  out.push({
-    tournament_id: tourIds.get(key),
+
+  const topicsRaw = getAny(r, 'topics');
+  parsedRows.push({
+    tKey,
     text,
-    info_slide: info,
-    round: get('round') || null,
-    topics: get('topics') ? get('topics').split(/[;|]/).map((s) => s.trim()).filter(Boolean) : tagTopics(text, info),
+    info,
+    round,
+    topics: topicsRaw ? topicsRaw.split(/[;|]/).map((s) => s.trim()).filter(Boolean) : tagTopics(text, info),
     motion_type: classifyMotionType(text),
     year,
     format,
     level,
-    source_url: get('source_url') || null,
+    source_url: sourceUrl,
     external_id: extId,
   });
 }
 
-let done = 0;
-for (let i = 0; i < out.length; i += 500) {
-  const { error } = await db.from('motions').upsert(out.slice(i, i + 500), { onConflict: 'external_id' });
-  if (error) throw new Error(error.message);
-  done += Math.min(500, out.length - i);
-  process.stdout.write(`\r${done}/${out.length} motions`);
+console.log(`Parsed ${parsedRows.length} unique motions across ${tours.size} tournaments. Upserting tournaments...`);
+
+const tourIds = new Map<string, string>();
+const tourList = [...tours.values()];
+for (let i = 0; i < tourList.length; i += 200) {
+  const chunk = tourList.slice(i, i + 200);
+  const { data, error } = await db
+    .from('motion_tournaments')
+    .upsert(chunk, { onConflict: 'name,year' })
+    .select('id, name, year');
+  if (error) throw new Error(`Tournament batch ${i}: ${error.message}`);
+  for (const row of data ?? []) {
+    tourIds.set(`${row.name}|${row.year ?? ''}`, row.id);
+  }
+  process.stdout.write(`\rTournaments: ${Math.min(i + 200, tourList.length)}/${tourList.length}`);
 }
-console.log(`\n✓ Imported/updated ${out.length} motions from ${tourIds.size} tournaments.`);
+
+console.log('\nUpserting motions...');
+let done = 0;
+for (let i = 0; i < parsedRows.length; i += 500) {
+  const batch = parsedRows.slice(i, i + 500).map((m) => ({
+    tournament_id: tourIds.get(m.tKey) ?? null,
+    text: m.text,
+    info_slide: m.info,
+    round: m.round,
+    topics: m.topics,
+    motion_type: m.motion_type,
+    year: m.year,
+    format: m.format,
+    level: m.level,
+    source_url: m.source_url,
+    external_id: m.external_id,
+  }));
+  const { error } = await db.from('motions').upsert(batch, { onConflict: 'external_id' });
+  if (error) throw new Error(`Motion batch ${i}: ${error.message}`);
+  done += batch.length;
+  process.stdout.write(`\rMotions: ${done}/${parsedRows.length}`);
+}
+console.log(`\n✓ Imported/updated ${parsedRows.length} motions from ${tourList.length} tournaments.`);

@@ -54,10 +54,12 @@
     scroll-behavior: smooth;
     background-color: #ffffff;
     color: var(--color-ink);
+    overflow-x: clip;
   }
 
   body {
     @apply font-sans antialiased;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {

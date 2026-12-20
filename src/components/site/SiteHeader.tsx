@@ -58,11 +58,11 @@ export function SiteHeader({ programmes }: { programmes: HeaderProgramme[] }) {
     );
 
   return (
-    // Floats inside the hero panel (16px page gutter + inset), stays pinned while scrolling.
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-7 pt-7 sm:px-10 sm:pt-8">
+    // Floats inside the hero panel, stays pinned while scrolling.
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-10 sm:pt-8">
       <header
         className={cn(
-          'pointer-events-auto mx-auto flex w-full max-w-[1232px] items-center justify-between gap-4 rounded-2xl border border-white/15 px-4 py-2.5 text-white backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:px-5',
+          'pointer-events-auto mx-auto flex w-full max-w-[1232px] items-center justify-between gap-2 rounded-2xl border border-white/15 px-3.5 py-2 text-white backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:gap-4 sm:px-5 sm:py-2.5',
           scrolled
             ? 'bg-ink/95 shadow-[0_16px_44px_rgba(10,27,51,0.35)]'
             : 'bg-ink/70 shadow-[0_8px_24px_rgba(10,27,51,0.18)]'
@@ -127,10 +127,10 @@ export function SiteHeader({ programmes }: { programmes: HeaderProgramme[] }) {
           <button
             type="button"
             onClick={() => openDemo()}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-bold tracking-wide text-ink transition-colors hover:bg-blue-100 sm:px-4"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg bg-white px-2.5 py-2 text-[11px] font-bold tracking-wide text-ink whitespace-nowrap transition-colors hover:bg-blue-100 sm:gap-1.5 sm:px-4 sm:text-xs"
           >
             Book free demo
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
           </button>
           <button
             type="button"

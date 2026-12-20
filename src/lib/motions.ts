@@ -1,6 +1,7 @@
 /** Shared motion-bank vocabulary + auto-tagging (used by importers, filters and pages). */
 
 export const MOTION_FORMATS = ['BP', 'AP', 'WSDC', 'PF', 'LD', 'Other'] as const;
+export const PUBLIC_MOTION_FORMATS = ['BP', 'AP', 'WSDC'] as const;
 export const MOTION_LEVELS = [
   { value: 'school', label: 'School' },
   { value: 'university', label: 'University' },

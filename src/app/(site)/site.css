@@ -255,7 +255,7 @@
   .marquee__track { display: flex; gap: 16px; width: max-content; animation: eldr-marquee var(--marquee-s, 46s) linear infinite; }
   .marquee__track--reverse { animation-direction: reverse; --marquee-s: 38s; }
   .marquee__set { display: flex; gap: 16px; }
-  .marquee:hover .marquee__track, .marquee:focus-within .marquee__track, .showcase.is-paused .marquee__track { animation-play-state: paused; }
+  /* Hovering or focusing slows the marquee smoothly via MarqueeToggle (JS playbackRate) rather than hard-pausing. */
   .logo-tile {
     flex: none; height: 96px; min-width: 220px; padding: 0 30px; display: flex; flex-direction: column; justify-content: center;
     background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md);
@@ -355,7 +355,7 @@
   /* Coaches */
   .coaches { padding-block: 20px 100px; }
   .coaches__intro { margin: 16px auto 52px; max-width: 620px; font-size: 18px; line-height: 1.55; color: var(--ink-700); }
-  .coaches__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .coaches__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
   .coach { background: var(--blue-25); border-radius: var(--r-lg); padding: 32px 24px; text-align: center; }
   .coach__photo {
     position: relative; overflow: hidden; width: 96px; height: 96px; margin: 0 auto; border-radius: 50%;
@@ -391,7 +391,7 @@
   .voices-wrap { padding: 0 var(--panel-gutter) 40px; }
   .voices { background: var(--blue-25); border-radius: var(--r-2xl); padding: 72px 48px; }
   .voices__title { margin-bottom: 40px; }
-  .voices__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .voices__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; }
   .voice { background: var(--white); border-radius: var(--r-lg); padding: 34px 32px; display: flex; flex-direction: column; gap: 22px; }
   .voice svg { width: 34px; height: 26px; }
   .voice blockquote { font-size: 18px; line-height: 1.55; font-weight: 600; letter-spacing: -0.2px; }
@@ -496,15 +496,22 @@
 @media (max-width: 820px) {
   .site { --gutter: 24px; --panel-gutter: 16px; }
   .header-inner { padding: 14px var(--gutter); }
-  .hero { flex-direction: column; align-items: stretch; min-height: 0; border-radius: 32px; background: var(--blue); }
-  .hero__fade { display: none; }
+  .hero { flex-direction: column; justify-content: flex-start; align-items: stretch; min-height: clamp(640px, calc(100svh - 24px), 800px); border-radius: 32px; background: var(--blue); }
+  .hero__fade {
+    display: block; z-index: 0;
+    background:
+      linear-gradient(180deg, rgba(0, 104, 204, 0.95) 0%, rgba(0, 104, 204, 0.65) 42%, transparent 72%, rgba(0, 104, 204, 0.45) 100%),
+      linear-gradient(90deg, rgba(0, 104, 204, 0.72) 0%, transparent 70%);
+  }
   .hero__stars { width: 100%; height: 60%; }
   .hero__stars polyline, .hero__stars line, .hero__stars > circle, .hero__stars .lo { display: none; }
-  .hero__content { order: 0; padding: 104px 28px 0; max-width: none; }
-  .hero__lead { min-height: calc(17px * 1.55 * 3); font-size: 17px; }
+  .hero__content { order: 0; position: relative; z-index: 2; display: flex; flex-direction: column; flex: 1; padding: 96px 24px 36px; max-width: none; }
+  .hero__title { text-shadow: 0 2px 18px rgba(10, 27, 51, 0.35); }
+  .hero__lead { min-height: 0; margin-top: 18px; font-size: 16px; color: #ffffff; text-shadow: 0 2px 14px rgba(10, 27, 51, 0.45); }
+  .hero__ctas { margin-top: auto; padding-top: 40px; }
   .hero__student {
-    order: 1; position: relative; right: auto; bottom: auto; width: 100%; max-width: none; height: clamp(340px, 108vw, 520px); margin-top: 28px;
-    object-fit: contain; object-position: bottom center; background: linear-gradient(180deg, var(--blue) 0%, #8dbbea 55%, var(--hero-bg) 100%);
+    position: absolute; right: -16px; bottom: 0; z-index: 1; width: auto; max-width: 90%; height: 58%;
+    object-fit: contain; object-position: bottom right; pointer-events: none;
   }
   .hero__ctas .btn { flex: 1 1 auto; }
   .hero__tabs { max-width: none; }
@@ -572,6 +579,32 @@
   .site-footer__inner { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 480px) {
+  .site { --gutter: 16px; --panel-gutter: 10px; }
+  .hero { border-radius: 24px; min-height: clamp(600px, calc(100svh - 20px), 740px); }
+  .hero__content { padding: 86px 18px 32px; }
+  .hero__student { right: -20px; max-width: 92%; height: 56%; }
+  .hero__title { font-size: clamp(34px, 9.5vw, 44px); }
+  .facts-wrap { margin-top: -28px; }
+  .facts { border-radius: 20px; }
+  .fact { padding: 16px 14px; }
+  .fact__value { font-size: 16px; }
+  .fact__sub { font-size: 12px; }
+  .logo-tile, .school-tile { height: 78px; min-width: 200px; padding: 0 20px; }
+  .logo-tile__name { font-size: 18px; }
+  .school-tile__name { font-size: 16px; }
+  .result__num { font-size: clamp(40px, 11vw, 56px); }
+  .watch { padding: 48px 16px; border-radius: 24px; }
+  .clips { margin: 0 -16px; padding: 0 16px 8px; scroll-padding: 0 16px; }
+  .batch { padding: 32px 18px 20px; border-radius: 24px; }
+  .ga-card { padding: 24px 18px; }
+  .voices { padding: 44px 16px; border-radius: 24px; }
+  .voice { padding: 24px 20px; }
+  .final-cta { padding: 60px var(--gutter); }
+  .page-hero { padding: 92px 18px 44px; border-radius: 24px; }
+  .page-hero__title { font-size: clamp(32px, 9vw, 44px); }
+}
+
 @media (max-width: 400px) {
   .wordmark { font-size: 23px; }
   .btn--blue .long { display: none; }
@@ -617,8 +650,12 @@ html[data-sky="night"] .hero__shooting-star {
 
 @media (max-width: 820px) {
   html[data-sky="night"] .hero { background: #0a1b33; }
+  html[data-sky="night"] .hero__fade {
+    background:
+      linear-gradient(180deg, rgba(10, 27, 51, 0.96) 0%, rgba(10, 27, 51, 0.68) 42%, transparent 72%, rgba(10, 27, 51, 0.5) 100%),
+      linear-gradient(90deg, rgba(10, 27, 51, 0.75) 0%, transparent 70%);
+  }
   html[data-sky="night"] .hero__shooting-star { display: none; }
-  html[data-sky="night"] .hero__student { background: linear-gradient(180deg, #0a1b33 0%, #17345f 55%, #2b4a7a 100%); }
   .sky-night circle[r="26"], .sky-night circle[r="70"] { display: none; }
 }
 

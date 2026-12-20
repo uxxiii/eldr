@@ -2,7 +2,7 @@ import { Dices, Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Container, PageHero } from '@/components/ui';
-import { MOTION_FORMATS, MOTION_LEVELS, MOTION_TOPICS, MOTION_TYPES } from '@/lib/motions';
+import { MOTION_LEVELS, MOTION_TOPICS, MOTION_TYPES, PUBLIC_MOTION_FORMATS } from '@/lib/motions';
 import { createPublicClient } from '@/lib/supabase/public';
 
 export const metadata: Metadata = {
@@ -40,12 +40,11 @@ export default async function MotionsPage({ searchParams }: { searchParams: Prom
   const q = one(sp.q).slice(0, 120);
   const from = Number.parseInt(one(sp.from), 10) || null;
   const to = Number.parseInt(one(sp.to), 10) || null;
-  const formats = many(sp.format).filter((f) => MOTION_FORMATS.includes(f as never));
+  const formats = many(sp.format).filter((f) => PUBLIC_MOTION_FORMATS.includes(f as never));
   const level = one(sp.level);
   const type = one(sp.type);
   const topic = one(sp.topic);
   const tournament = one(sp.tournament).replace(/[%,()]/g, '').slice(0, 80);
-  const infoOnly = one(sp.info) === '1';
   const sort = one(sp.sort) === 'old' ? 'old' : 'new';
   const page = Math.max(1, Number.parseInt(one(sp.page), 10) || 1);
 
@@ -70,7 +69,6 @@ export default async function MotionsPage({ searchParams }: { searchParams: Prom
     if (level) query = query.eq('level', level);
     if (type) query = query.eq('motion_type', type);
     if (topic) query = query.contains('topics', [topic]);
-    if (infoOnly) query = query.not('info_slide', 'is', null);
     if (tournament) query = query.ilike('motion_tournaments.name', `%${tournament}%`);
     query = query
       .order('year', { ascending: sort === 'old', nullsFirst: false })
@@ -93,7 +91,7 @@ export default async function MotionsPage({ searchParams }: { searchParams: Prom
     const s = p.toString();
     return `/motions${s ? `?${s}` : ''}`;
   };
-  const activeFilters = [q, from, to, formats.length, level, type, topic, tournament, infoOnly].some(Boolean);
+  const activeFilters = [q, from, to, formats.length, level, type, topic, tournament].some(Boolean);
 
   return (
     <>
@@ -121,9 +119,9 @@ export default async function MotionsPage({ searchParams }: { searchParams: Prom
                 name="q"
                 defaultValue={q}
                 placeholder='Search motions — try "social media", "UBI" or "-china" to exclude'
-                className="w-full rounded-2xl border border-navy-900/10 bg-white py-4 pr-32 pl-12 text-base text-ink shadow-sm outline-none focus:border-blue focus:ring-2 focus:ring-blue/15"
+                className="w-full rounded-2xl border border-navy-900/10 bg-white py-3.5 pr-24 pl-11 text-sm text-ink shadow-sm outline-none focus:border-blue focus:ring-2 focus:ring-blue/15 sm:py-4 sm:pr-32 sm:pl-12 sm:text-base"
               />
-              <button type="submit" className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-xl bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-blue">
+              <button type="submit" className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-xl bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-blue sm:px-5 sm:py-2.5 sm:text-sm">
                 Search
               </button>
             </div>
@@ -179,16 +177,12 @@ export default async function MotionsPage({ searchParams }: { searchParams: Prom
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-navy-900/70">Format:</span>
-              {MOTION_FORMATS.map((f) => (
+              {PUBLIC_MOTION_FORMATS.map((f) => (
                 <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-navy-900/10 bg-white px-3 py-1.5 text-sm font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white">
                   <input type="checkbox" name="format" value={f} defaultChecked={formats.includes(f)} className="sr-only" />
                   {f}
                 </label>
               ))}
-              <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-navy-900/10 bg-white px-3 py-1.5 text-sm font-semibold has-checked:border-ink has-checked:bg-ink has-checked:text-white">
-                <input type="checkbox" name="info" value="1" defaultChecked={infoOnly} className="sr-only" />
-                Has info slide
-              </label>
               <div className="ml-auto flex gap-2">
                 {activeFilters && (
                   <Link href="/motions" className="rounded-xl px-4 py-2 text-sm font-semibold text-navy-900/70 hover:text-ink">

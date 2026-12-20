@@ -1,38 +1,44 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 
-/** Pause/play for the moving tournament rows (WCAG 2.2.2). Hidden for reduced motion. */
+/**
+ * Automated marquee controller: runs continuously and smoothly slows down
+ * (without pausing or jumping) when hovered or focused.
+ */
 export function MarqueeToggle() {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [hidden, setHidden] = useState(false);
-
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setHidden(mq.matches);
-    const on = (e: MediaQueryListEvent) => setHidden(e.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    const marquees = Array.from(document.querySelectorAll<HTMLElement>('.showcase .marquee'));
+    if (!marquees.length) return;
+
+    const setRate = (el: HTMLElement, rate: number) => {
+      const track = el.querySelector<HTMLElement>('.marquee__track');
+      if (!track || typeof track.getAnimations !== 'function') return;
+      for (const anim of track.getAnimations()) {
+        anim.playbackRate = rate;
+      }
+    };
+
+    const cleanups: Array<() => void> = [];
+    for (const el of marquees) {
+      const slow = () => setRate(el, 0.25);
+      const normal = () => setRate(el, 1);
+      el.addEventListener('pointerenter', slow);
+      el.addEventListener('pointerleave', normal);
+      el.addEventListener('focusin', slow);
+      el.addEventListener('focusout', normal);
+      cleanups.push(() => {
+        el.removeEventListener('pointerenter', slow);
+        el.removeEventListener('pointerleave', normal);
+        el.removeEventListener('focusin', slow);
+        el.removeEventListener('focusout', normal);
+      });
+    }
+
+    return () => {
+      for (const fn of cleanups) fn();
+    };
   }, []);
 
-  useEffect(() => {
-    ref.current?.closest('.showcase')?.classList.toggle('is-paused', paused);
-  }, [paused]);
-
-  return (
-    <button ref={ref} className="marquee-toggle" type="button" aria-pressed={paused} hidden={hidden} onClick={() => setPaused((p) => !p)}>
-      <svg viewBox="0 0 12 12" aria-hidden="true">
-        {paused ? (
-          <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
-        ) : (
-          <>
-            <rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
-            <rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
-          </>
-        )}
-      </svg>
-      <span>{paused ? 'PLAY' : 'PAUSE'}</span>
-    </button>
-  );
+  return null;
 }
