@@ -47,15 +47,6 @@ export default async function TournamentsPage() {
           ) : (
             <TournamentBrowser tournaments={upcoming} archive={archive} today={today} />
           )}
-
-          <p className="mt-10 text-center text-xs leading-relaxed text-navy-900/55">
-            Listings come from the community-run{' '}
-            <a href={TOURNAMENT_SHEET_URL} target="_blank" rel="noreferrer" className="font-semibold text-navy-900/70 underline underline-offset-2">
-              Official Global Debating Spreadsheet
-            </a>{' '}
-            and refresh automatically every 30 minutes. Details are set by each tournament’s organisers — always confirm dates and fees on their
-            registration page.
-          </p>
         </Container>
       </section>
     </>
