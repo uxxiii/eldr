@@ -32,9 +32,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() verifies the login token locally (ES256 signing keys) instead of a
+  // round trip to Supabase Auth on every request — and still refreshes expired sessions.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   if (!user && !isLogin) {
     const login = new URL(loginPath, request.url);

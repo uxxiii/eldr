@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const me = await requirePortal();
-  let due = 0;
-  if (me.kind === 'parent') {
-    const db = await createSessionClient();
-    const { count } = await db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'due');
-    due = count ?? 0;
-  }
+  const db = await createSessionClient();
+  // Bills are parent-only at the database level, so a student's count is simply 0.
+  const [me, { count }] = await Promise.all([
+    requirePortal(),
+    db.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'due'),
+  ]);
+  const due = me.kind === 'parent' ? (count ?? 0) : 0;
   return (
     <div className="min-h-screen bg-mist text-ink">
       <AdminShell

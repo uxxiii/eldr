@@ -31,7 +31,7 @@ export default async function ContentIndexPage() {
             <div>
               <p className="font-bold">{c.label}</p>
               <p className="mt-1 text-sm text-navy-900/70">{c.description}</p>
-              <p className="mt-3 font-mono text-[11px] tracking-wider text-navy-900/55 uppercase">
+              <p className="mt-3 text-xs font-medium text-navy-900/55">
                 {counts[i]} item{counts[i] === 1 ? '' : 's'} · {c.usedOn}
               </p>
             </div>

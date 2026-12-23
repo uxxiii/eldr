@@ -31,21 +31,25 @@ export default async function AdminMotionsPage({ searchParams }: { searchParams:
   const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1);
   const db = await createSessionClient();
 
+  // Newest motions first (by year), then most recently added. Only count matches when searching —
+  // without a search the total below is the same number, so we skip a second full count.
   let list = db
     .from('motions')
-    .select('id, text, info_slide, round, topics, year, format, status, motion_tournaments(name)', { count: 'exact' })
+    .select('id, text, info_slide, round, topics, year, format, status, motion_tournaments(name)', q ? { count: 'exact' } : undefined)
+    .order('year', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
     .range((page - 1) * 25, page * 25 - 1);
   if (q) list = list.textSearch('search', q, { type: 'websearch', config: 'english' });
 
-  const [listRes, total, tournaments, oldest] = await Promise.all([
+  const [listRes, total, tournaments, oldest, newest] = await Promise.all([
     list,
     db.from('motions').select('id', { count: 'exact', head: true }),
     db.from('motion_tournaments').select('id', { count: 'exact', head: true }),
     db.from('motions').select('year').not('year', 'is', null).order('year').limit(1).maybeSingle(),
+    db.from('motions').select('year').not('year', 'is', null).order('year', { ascending: false }).limit(1).maybeSingle(),
   ]);
   const rows = (listRes.data ?? []) as unknown as Row[];
-  const shown = listRes.count ?? 0;
+  const shown = q ? (listRes.count ?? 0) : (total.count ?? 0);
 
   return (
     <>
@@ -62,8 +66,8 @@ export default async function AdminMotionsPage({ searchParams }: { searchParams:
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Motions" value={(total.count ?? 0).toLocaleString('en-IN')} />
         <StatTile label="Tournaments" value={(tournaments.count ?? 0).toLocaleString('en-IN')} />
-        <StatTile label="Earliest year" value={oldest.data?.year ?? '—'} />
-        <StatTile label="Goal" value="15,000" hint="1994 – 2026" />
+        <StatTile label="Years covered" value={oldest.data?.year ? `${oldest.data.year}–${newest.data?.year ?? ''}` : '—'} />
+        <StatTile label="Public page" value="Live" hint="Search, filters & random motion on /motions" href="/motions" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { requireMember } from '@/lib/auth';
+import { getSessionUserId, requireMember } from '@/lib/auth';
 import { createSessionClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
@@ -10,11 +10,12 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function TeamLayout({ children }: { children: React.ReactNode }) {
-  const member = await requireMember();
-  const db = await createSessionClient();
-  const [tasks, leads] = await Promise.all([
-    db.from('tasks').select('id', { count: 'exact', head: true }).eq('assigned_to', member.userId).neq('status', 'done'),
-    db.from('leads').select('id', { count: 'exact', head: true }).eq('assigned_to', member.userId).in('status', ['new', 'contacted', 'demo_scheduled']),
+  const [db, uid] = await Promise.all([createSessionClient(), getSessionUserId()]);
+  const me = uid ?? '00000000-0000-0000-0000-000000000000';
+  const [member, tasks, leads] = await Promise.all([
+    requireMember(),
+    db.from('tasks').select('id', { count: 'exact', head: true }).eq('assigned_to', me).neq('status', 'done'),
+    db.from('leads').select('id', { count: 'exact', head: true }).eq('assigned_to', me).in('status', ['new', 'contacted', 'demo_scheduled']),
   ]);
 
   return (

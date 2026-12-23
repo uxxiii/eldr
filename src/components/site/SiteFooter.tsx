@@ -10,6 +10,7 @@ const COMPANY = [
   { label: 'How it works & FAQs', href: '/how-it-works' },
   { label: 'For schools', href: '/schools' },
   { label: 'Motion bank', href: '/motions' },
+  { label: 'Tournaments', href: '/tournaments' },
   { label: 'Blog', href: '/blog' },
 ];
 

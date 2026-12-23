@@ -101,7 +101,7 @@ export async function ClassroomPanel({ batchId, roster }: { batchId: string; ros
             <table className="w-full min-w-[480px] text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="py-2 pr-3 font-mono text-[11px] font-semibold text-navy-900/60 uppercase">Student</th>
+                  <th className="py-2 pr-3 text-xs font-medium text-navy-900/60">Student</th>
                   {sessions
                     .slice()
                     .reverse()
@@ -110,7 +110,7 @@ export async function ClassroomPanel({ batchId, roster }: { batchId: string; ros
                         {formatDate(s.session_date).replace(/ \d{4}$/, '')}
                       </th>
                     ))}
-                  <th className="py-2 pl-2 text-right font-mono text-[11px] font-semibold text-navy-900/60 uppercase">%</th>
+                  <th className="py-2 pl-2 text-right text-xs font-medium text-navy-900/60">%</th>
                 </tr>
               </thead>
               <tbody>

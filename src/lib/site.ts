@@ -27,5 +27,6 @@ export const NAV_LINKS = [
   { label: 'How It Works', href: '/how-it-works' },
   { label: 'For Schools', href: '/schools' },
   { label: 'Motions', href: '/motions' },
+  { label: 'Tournaments', href: '/tournaments' },
   { label: 'Blog', href: '/blog' },
 ] as const;

@@ -5,9 +5,10 @@ import { createSessionClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const admin = await requireAdmin();
   const db = await createSessionClient();
-  const [leads, logs, review] = await Promise.all([
+  // The access check and the sidebar counts run together (RLS returns nothing to non-admins anyway).
+  const [admin, leads, logs, review] = await Promise.all([
+    requireAdmin(),
     db.from('leads').select('id', { count: 'exact', head: true }).eq('status', 'new'),
     db.from('work_logs').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     db.from('blog_posts').select('id', { count: 'exact', head: true }).eq('status', 'draft').not('submitted_at', 'is', null),

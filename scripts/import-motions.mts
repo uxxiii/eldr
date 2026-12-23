@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { classifyMotionType, guessFormat, guessLevel, guessYear, MOTION_FORMATS, tagTopics } from '../src/lib/motions.ts';
 
-const file = process.argv.slice(2).find((a) => a !== '--');
+const args = process.argv.slice(2).filter((a) => a !== '--');
+const dryRun = args.includes('--dry-run');
+const file = args.find((a) => !a.startsWith('--'));
 if (!file) {
   console.error('Usage: npm run motions:import -- path/to/motions.csv');
   process.exit(1);
@@ -122,6 +124,18 @@ const parsedRows: Array<{
 }> = [];
 const seen = new Set<string>();
 
+// Same wording = same motion, whatever its source. Load what's already in the bank (from
+// Tabbycat imports or added by hand) so a CSV never adds a second copy.
+const norm = (t: string) => t.toLowerCase().replace(/^this house|^th[wbr]?\b/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const existing = new Set<string>();
+for (let from = 0; ; from += 1000) {
+  const { data, error } = await db.from('motions').select('text, external_id').range(from, from + 999);
+  if (error) throw new Error(`Reading existing motions: ${error.message}`);
+  for (const m of data ?? []) if (!m.external_id?.startsWith('csv:')) existing.add(norm(m.text));
+  if (!data || data.length < 1000) break;
+}
+let skippedExisting = 0;
+
 for (const r of rows) {
   const text = getAny(r, 'motion');
   if (!text) continue;
@@ -152,6 +166,10 @@ for (const r of rows) {
   const extId = `csv:${hash}`;
   if (seen.has(extId)) continue;
   seen.add(extId);
+  if (existing.has(norm(text))) {
+    skippedExisting++;
+    continue;
+  }
 
   const topicsRaw = getAny(r, 'topics');
   parsedRows.push({
@@ -169,7 +187,20 @@ for (const r of rows) {
   });
 }
 
-console.log(`Parsed ${parsedRows.length} unique motions across ${tours.size} tournaments. Upserting tournaments...`);
+console.log(
+  `Parsed ${parsedRows.length} new motions across ${tours.size} tournaments (${skippedExisting} already in the bank, skipped).`,
+);
+if (dryRun) {
+  const tally = (k: 'format' | 'level' | 'year') =>
+    Object.entries(parsedRows.reduce<Record<string, number>>((a, m) => ((a[String(m[k] ?? 'none')] = (a[String(m[k] ?? 'none')] ?? 0) + 1), a), {}))
+      .sort((a, b) => b[1] - a[1])
+      .map(([v, n]) => `${v}: ${n}`)
+      .join(' · ');
+  console.log(`Formats → ${tally('format')}\nLevels → ${tally('level')}\nYears → ${tally('year')}`);
+  console.log('Dry run — nothing written.');
+  process.exit(0);
+}
+console.log('Upserting tournaments...');
 
 const tourIds = new Map<string, string>();
 const tourList = [...tours.values()];

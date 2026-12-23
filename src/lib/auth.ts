@@ -19,13 +19,30 @@ export interface MemberSession {
 /** @deprecated use MemberSession */
 export type AdminSession = MemberSession;
 
+type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
+
+/**
+ * Who is signed in, verified from the login token's signature (ES256) without a round
+ * trip to Supabase Auth. Row Level Security still checks the same token on every query.
+ */
+async function currentUser(supabase: SessionClient): Promise<{ id: string; email: string } | null> {
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub) return null;
+  return { id: c.sub, email: typeof c.email === 'string' ? c.email : '' };
+}
+
+/** Signed-in user's id from the token (no database call) — lets layouts start queries early. */
+export const getSessionUserId = cache(async (): Promise<string | null> => {
+  if (!isSupabaseConfigured) return null;
+  return (await currentUser(await createSessionClient()))?.id ?? null;
+});
+
 /** The signed-in, active team member (any role), or null. Cached per request. */
 export const getMember = cache(async (): Promise<MemberSession | null> => {
   if (!isSupabaseConfigured) return null;
   const supabase = await createSessionClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) return null;
 
   const { data } = await supabase
@@ -62,16 +79,14 @@ export interface PortalSession {
 export const getPortalUser = cache(async (): Promise<PortalSession | null> => {
   if (!isSupabaseConfigured) return null;
   const supabase = await createSessionClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) return null;
-  const { data: acc } = await supabase.from('portal_accounts').select('name, kind, is_active').eq('user_id', user.id).maybeSingle();
+  // Both lookups at once — each is a round trip to the database.
+  const [{ data: acc }, { data: access }] = await Promise.all([
+    supabase.from('portal_accounts').select('name, kind, is_active').eq('user_id', user.id).maybeSingle(),
+    supabase.from('student_access').select('relation, students(id, name)').eq('user_id', user.id),
+  ]);
   if (!acc || acc.is_active === false) return null;
-  const { data: access } = await supabase
-    .from('student_access')
-    .select('relation, students(id, name)')
-    .eq('user_id', user.id);
   const students = ((access ?? []) as unknown as { relation: 'self' | 'parent'; students: { id: string; name: string } | null }[])
     .filter((a) => a.students)
     .map((a) => ({ id: a.students!.id, name: a.students!.name, relation: a.relation }));
