@@ -49,6 +49,10 @@ export type Tournament = {
   free: boolean;
   profit: string;
   teamCap: string;
+  /** 'sheet' = from the spreadsheet; 'custom' = added by the eldr. team in the admin. */
+  source: 'sheet' | 'custom';
+  /** Shown first with an "eldr. pick" badge. */
+  featured: boolean;
 };
 
 export type ArchiveEntry = { category: string; name: string; format: string; date: string; url: string };
@@ -273,6 +277,8 @@ function parseCalendarTab(rows: string[][], level: TournamentLevel, defaultYear:
       free: /\bfree\b/i.test(fees),
       profit: /^https?:/i.test(get('profit')) ? '' : get('profit'),
       teamCap: get('cap'),
+      source: 'sheet',
+      featured: false,
     });
   }
   return out;

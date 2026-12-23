@@ -70,6 +70,8 @@ function Upcoming({ tournaments, today }: { tournaments: Tournament[]; today: st
   const groups = useMemo(() => {
     const m = new Map<string, Tournament[]>();
     for (const t of filtered) (m.get(t.monthKey) ?? m.set(t.monthKey, []).get(t.monthKey)!).push(t);
+    // eldr. picks lead each month; everything else keeps date order.
+    for (const list of m.values()) list.sort((a, b) => Number(b.featured) - Number(a.featured));
     return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [filtered]);
 
@@ -184,7 +186,11 @@ function TournamentCard({ t, today }: { t: Tournament; today: string }) {
   ].filter(([, v]) => v && !/^(tba|tbd|n\/?a|\?)$/i.test(v.trim()));
 
   return (
-    <article className="flex flex-col rounded-3xl border border-navy-900/10 bg-white p-5 shadow-[0_1px_0_rgba(10,27,51,0.04)] transition hover:border-blue/30 hover:shadow-lg sm:p-6">
+    <article
+      className={`flex flex-col rounded-3xl border bg-white p-5 shadow-[0_1px_0_rgba(10,27,51,0.04)] transition hover:shadow-lg sm:p-6 ${
+        t.featured ? 'border-blue/40 ring-4 ring-blue/[0.06] hover:border-blue/60' : 'border-navy-900/10 hover:border-blue/30'
+      }`}
+    >
       <div className="flex gap-4">
         <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-blue-25 text-center">
           {t.start ? (
@@ -198,6 +204,7 @@ function TournamentCard({ t, today }: { t: Tournament; today: string }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
+            {t.featured && <span className="rounded-full bg-blue px-2 py-0.5 text-[11px] font-bold text-white">★ eldr. pick</span>}
             {live && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">Happening now</span>}
             <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">{t.format === 'Other' ? t.formatLabel.slice(0, 24) : t.format}</span>
             <span className="rounded-full bg-blue-25 px-2 py-0.5 text-[11px] font-semibold text-blue">{t.level === 'school' ? 'Schools' : 'University'}</span>

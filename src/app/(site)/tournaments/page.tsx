@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { TournamentBrowser } from '@/components/tournaments/TournamentBrowser';
 import { Container, PageHero } from '@/components/ui';
-import { getTournamentArchive, getTournaments, TOURNAMENT_SHEET_URL } from '@/lib/tournaments';
+import { getTournamentListing } from '@/lib/tournament-listing';
+import { getTournamentArchive, TOURNAMENT_SHEET_URL } from '@/lib/tournaments';
 
 export const metadata: Metadata = {
   title: 'Debate Tournaments 2026–27 — Upcoming BP, AP & WSDC Competitions',
@@ -19,7 +20,7 @@ function todayIST() {
 }
 
 export default async function TournamentsPage() {
-  const [{ tournaments, ok }, archive] = await Promise.all([getTournaments(), getTournamentArchive()]);
+  const [{ tournaments, ok }, archive] = await Promise.all([getTournamentListing(), getTournamentArchive()]);
   const today = todayIST();
   const upcoming = tournaments.filter((t) => (t.end ?? t.start ?? `${t.monthKey}-31`) >= today);
 
